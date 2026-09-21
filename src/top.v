@@ -51,6 +51,7 @@ module top #(
 
     input fdcemu_en,
 
+    output reg hdmi_reset,
     output reg pal_mode,
     input [WIDTH_BITS-1:0] cx,
     input [HEIGHT_BITS-1:0] cy,
@@ -79,10 +80,12 @@ module top #(
 `else
             speed <= 2'd0;
 `endif
+            hdmi_reset <= 1;
             pal_mode <= 1;
             hear_cassette <= 1;
         end else begin
             last_key <= key0;
+            hdmi_reset <= 0;
             if (key0 == 8'h3a) begin // F1
                 show_vz <= 1;
             end else if (key0 == 8'h3b) begin // F2
@@ -91,6 +94,7 @@ module top #(
                 speed <= speed == 2'd2 ? 2'd0 : speed + 1'b1;
                 top_status_show_counter <= 3*CLK_FREQ;
             end else if (key0 != last_key && key0 == 8'h43) begin // F10
+                hdmi_reset <= 1;
                 pal_mode <= ~pal_mode;
                 top_status_show_counter <= 3*CLK_FREQ;
             end else if (key0 != last_key && key0 == 8'h44) begin // F11
@@ -125,7 +129,7 @@ module top #(
 
     mc6847 #(.LEFT_EDGE(LEFT_EDGE), .TOP_EDGE(TOP_EDGE)) mc6847(
         .clk(clk_pixel),
-        .reset_n(reset_n),
+        .reset_n(reset_n & ~hdmi_reset),
         .pal_mode(pal_mode),
         .rd(vdg_rd),
         .addr(vdg_addr),

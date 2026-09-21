@@ -86,6 +86,7 @@ module icepi_zero_top
     wire [2:0] tmds;
     wire tmds_clock;
 
+    wire hdmi_reset;
     wire pal_mode;
     wire [10:0] cx;
     wire [9:0] cy;
@@ -110,7 +111,7 @@ module icepi_zero_top
         .short_frame(1'b0),
         .screen(2'd0),
         .interlace(1'b0),
-        .reset(1'b0),
+        .reset(hdmi_reset),
 
         .cx(cx),
         .cy(cy),
@@ -301,7 +302,7 @@ module icepi_zero_top
         .clk_pixel(clk_pixel), .clk_sdram(clk_60), .clk_sdramp(clk_60p),
         .key_modifiers(key_modifiers_r), .key0(key0_r), .key1(key1_r), .key2(key2_r), .key3(key3_r),
         .game_l(game_l_r), .game_r(game_r_r), .game_u(game_u_r), .game_d(game_d_r), .game_a(game_a_r), .game_b(game_b_r),
-        .pal_mode(pal_mode),
+        .hdmi_reset(hdmi_reset), .pal_mode(pal_mode),
         .cx(cx), .cy(cy), .frame_width(frame_width), .frame_height(frame_height), .rgb(rgb), .fdcemu_en(1'b1), .reset_n(reset_n & locked & video_locked),
 
         .sd_csn(sd_csn), .sd_clk(sd_clk), .sd_mosi(sd_mosi), .sd_miso(sd_miso),
