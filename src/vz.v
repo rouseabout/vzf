@@ -202,7 +202,7 @@ module vz (
 `endif
 
     reg [7:0] data_miso_fdc;
-    wire [7:0] data_miso_joystick;
+    reg [7:0] data_miso_joystick;
     wire [7:0] data_miso_rom;
 `ifdef CARTRIDGE1_ENABLE
     wire [7:0] data_miso_cartridge1;
@@ -853,21 +853,33 @@ wire [7:0] KEY_DATA = { KEY_DATA_BIT7, KEY_DATA_BIT6, KEY_DATA_BIT5, KEY_DATA_BI
     wire game2_b = ~key_kp_dot;
 
     // joystick
-    wire [7:0] data_miso_joystick_27;
-    wire [7:0] data_miso_joystick_2b;
-    wire [7:0] data_miso_joystick_2d;
-    wire [7:0] data_miso_joystick_2e;
-
-    assign data_miso_joystick_27 = {3'b111,~game2_b,4'b1111}; //joy2
-    assign data_miso_joystick_2b = {3'b111,~game2_a,~game2_r,~game2_l,~game2_d,~game2_u}; // joy2
-    assign data_miso_joystick_2d = {3'b111,~game_b,4'b1111}; //joy1
-    assign data_miso_joystick_2e = {3'b111,~game_a,~game_r,~game_l,~game_d,~game_u}; // joy1
-
-    assign data_miso_joystick = addr[3:0]==4'h7 ? data_miso_joystick_27 :
-                                addr[3:0]==4'hb ? data_miso_joystick_2b :
-                                addr[3:0]==4'hd ? data_miso_joystick_2d :
-                                addr[3:0]==4'he ? data_miso_joystick_2e : 8'h01;
-
+    always @(posedge clk or negedge reset_n) begin
+        if (~reset_n) begin
+            data_miso_joystick <= 8'hff;
+        end else begin
+            data_miso_joystick <= 8'hff;
+            if (~addr[0]) begin
+                if (game_u) data_miso_joystick[0] <= 0;
+                if (game_d) data_miso_joystick[1] <= 0;
+                if (game_l) data_miso_joystick[2] <= 0;
+                if (game_r) data_miso_joystick[3] <= 0;
+                if (game_a) data_miso_joystick[4] <= 0;
+            end
+            if (~addr[1]) begin
+                if (game_b) data_miso_joystick[4] <= 0;
+            end
+            if (~addr[2]) begin
+                if (game2_u) data_miso_joystick[0] <= 0;
+                if (game2_d) data_miso_joystick[1] <= 0;
+                if (game2_l) data_miso_joystick[2] <= 0;
+                if (game2_r) data_miso_joystick[3] <= 0;
+                if (game2_a) data_miso_joystick[4] <= 0;
+            end
+            if (~addr[3]) begin
+                if (game2_b) data_miso_joystick[4] <= 0;
+            end
+        end
+    end
 
     //cassette audio
     wire audio_pulse;
