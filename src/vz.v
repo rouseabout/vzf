@@ -4,6 +4,8 @@
 `define CONFIG_32KB
 //`define CONFIG_64KB
 
+//`define CONFIG_GFXMOD
+
 `define CONFIG_DOS
 //`define CONFIG_RS232
 //`define CONFIG_RTTY
@@ -30,6 +32,7 @@ module vz (
     input [VRAM_WIDTH-1:0] vdg_addr,
     output [7:0] vdg_di,
     output vdg_ag,
+    output reg [2:0] vdg_gm,
     output vdg_css,
     output vdg_show_status,
     input [4:0] vdg_status_addr,
@@ -129,7 +132,11 @@ module vz (
 `define CARTRIDGE2F_FILENAME ""
 `endif
 
+`ifdef CONFIG_GFXMOD
+    localparam VRAM_WIDTH = 13; /* 8k (7000-77ff banked) */
+`else
     localparam VRAM_WIDTH = 11; /* 2k (7000-77ff) */
+`endif
     localparam VRAM_LOC = 16'h7000;
     localparam RAM_LOC = 16'h7800;
 
@@ -137,7 +144,7 @@ module vz (
 `ifdef CARTRIDGE1_ENABLE
     localparam CARTRIDGE1_SIZE = (1 << CARTRIDGE1_WIDTH);
 `endif
-    localparam VRAM_SIZE = (1 << VRAM_WIDTH);
+    localparam VRAM_SIZE = (1 << 11);
     localparam RAM1_SIZE = (1 << RAM1_WIDTH);
 
     wire vz200_xtal = 1;
@@ -179,6 +186,10 @@ module vz (
 
 `ifdef CONFIG_64KB
     reg [2:0] active_bank;
+`endif
+
+`ifdef CONFIG_GFXMOD
+    reg [1:0] video_bank;
 `endif
 
     wire ram1_cs_n;
@@ -465,7 +476,11 @@ module vz (
         .wrea(~wr_n),
         .douta(data_miso_vram_cpu),
         .dina(data_mosi),
+`ifdef CONFIG_GFXMOD
+        .ada({video_bank,addr[10:0]}),
+`else
         .ada(addr[VRAM_WIDTH-1:0]),
+`endif
 
         .clkb(~clk),
         .resetb(~reset_n),
@@ -785,6 +800,27 @@ wire [7:0] KEY_DATA = { KEY_DATA_BIT7, KEY_DATA_BIT6, KEY_DATA_BIT5, KEY_DATA_BI
             end
         end
     end
+
+`ifdef CONFIG_GFXMOD
+    wire gfxmod_io_data = (~iorq_n) & (~wr_n) & addr[7:0] == 8'h20;
+    always @(posedge clk or negedge reset_n) begin
+        if (~reset_n) begin
+            video_bank <= 0;
+            vdg_gm <= 2; /* GM2 */
+        end else begin
+            if (gfxmod_io_data) begin
+                video_bank <= data_mosi[1:0];
+                vdg_gm <= data_mosi[4:2];
+            end
+        end
+    end
+`else
+    always @(posedge clk or negedge reset_n) begin
+        if (~reset_n) begin
+            vdg_gm <= 2; /* GM2 */
+        end
+    end
+`endif
 
     // serial port based keyboard emulator
 

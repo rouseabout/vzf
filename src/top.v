@@ -106,11 +106,11 @@ module top #(
         end
     end
 
-    localparam VRAM_WIDTH = 11;
     wire vdg_rd;
-    wire [VRAM_WIDTH-1:0] vdg_addr;
+    wire [12:0] vdg_addr;
     wire [7:0] vdg_di, vz_vdg_di, ioc_vdg_di;
     wire vdg_ag, vz_vdg_ag;
+    wire [2:0] vdg_gm, vz_vdg_gm;
     wire vdg_css, vz_vdg_css;
     wire vdg_bw;
     wire vdg_show_status, vz_vdg_show_status;
@@ -121,6 +121,7 @@ module top #(
 
     assign vdg_di          = show_vz ? vz_vdg_di          : ioc_vdg_di;
     assign vdg_ag          = show_vz ? vz_vdg_ag          : 1'b0;
+    assign vdg_gm          = show_vz ? vz_vdg_gm          : 3'd2;
     assign vdg_css         = show_vz ? vz_vdg_css         : 1'b0;
     assign vdg_bw          = show_vz ? 1'b0               : 1'b1;
     assign vdg_show_status = vdg_status2 ? vz_vdg_show_status : (top_status_show_counter > 0);
@@ -135,6 +136,7 @@ module top #(
         .addr(vdg_addr),
         .di(vdg_di),
         .ag(vdg_ag),
+        .gm(vdg_gm),
         .css(vdg_css),
         .bw(vdg_bw),
         .show_status(vdg_show_status), .status2(vdg_status2), .addr_status(vdg_status_addr), .di_status(vdg_status_data),
@@ -170,9 +172,10 @@ module top #(
         .vsync(vsync),
 
         .vdg_rd(show_vz ? vdg_rd : 1'b0),
-        .vdg_addr(show_vz ? vdg_addr : VRAM_WIDTH'(0)),
+        .vdg_addr(show_vz ? vdg_addr : 12'b0),
         .vdg_di(vz_vdg_di),
         .vdg_ag(vz_vdg_ag),
+        .vdg_gm(vz_vdg_gm),
         .vdg_css(vz_vdg_css),
         .vdg_show_status(vz_vdg_show_status),
         .vdg_status_addr(vdg_status_addr),

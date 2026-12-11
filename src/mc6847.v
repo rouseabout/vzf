@@ -8,7 +8,7 @@ module mc6847
     input reset_n,
     input pal_mode,
     output rd,
-    output [10:0] addr,
+    output [12:0] addr,
     input [7:0] di,
     output status2,
     output [4:0] addr_status,
@@ -16,6 +16,7 @@ module mc6847
     input show_status,
     input ag,
     input css,
+    input [2:0] gm,
     input bw, /* black & white mode */
     input [10:0] cx,
     input [9:0] cy,
@@ -88,6 +89,8 @@ module mc6847
     wire [6:0] top_edge = pal_mode ? TOP_EDGE : TOP_EDGE / 2;
 
     wire [10:0] lx = 11'(cx - LEFT_EDGE);
+    wire [9:0] ly2 = cy/2 - (pal_mode ? TOP_EDGE/2 : TOP_EDGE/2/2);
+    wire [8:0] ly4 = cy/4 - (pal_mode ? TOP_EDGE/4 : TOP_EDGE/4/2);
     wire [6:0] ly6 = cy6 - (pal_mode ? TOP_EDGE/6 : TOP_EDGE/6/2);
     wire visible_x = (cx >= LEFT_EDGE) & (cx < LEFT_EDGE + 512);
     wire visible_y = (cy >= 10'(top_edge))  & (cy < 10'(top_edge) + 384);
@@ -97,9 +100,10 @@ module mc6847
 
     assign rd = visible_x & visible_y;
 
-    assign addr = 11'(char_row * 32 + char_column);
-    wire [10:0] char_column = lx / 16;
-    wire [9:0] char_row    = ag ? ly6 : ly6[5:2]; // cy divided by 6 or 24
+    assign addr = char_row * ((ag && (gm == 0 | gm == 1)) ? 16 : 32) + char_column;
+    wire [10:0] char_column = lx / ((ag && (gm == 0 | gm == 1)) ? 32 : 16);
+    wire [9:0] char_row    = ag ? ((gm == 0 | gm == 1 | gm == 2) ? ly6 : (gm == 3 | gm == 4) ? ly4 : ly2)
+                                : ly6[5:2]; // cy divided by 6, 4, 2 or 24
 
     assign status2 = status_y2;
     assign addr_status = char_column;
@@ -131,12 +135,14 @@ module mc6847
 
     // graphics mode
 
-    wire [1:0] g2_x = lx[3:2];
+    wire [1:0] g2_x = gm == 0 ? lx[4:3] : lx[3:2];
+    wire [2:0] g3_x = gm == 1 ? lx[4:2] : lx[3:1];
 
     wire [3:0] graph_background_color = (4'(css)<<2);
     reg [3:0] graph_pixel_color;
     always @(posedge clk) begin // match text/character mode delay
-        graph_pixel_color <= 4'(2'(di >> 2*(3 - g2_x))) + graph_background_color;
+        graph_pixel_color <= gm[0] ?   (1'(di >>   (7 - g3_x)) ? 9 : 0) + graph_background_color
+                                   : 4'(2'(di >> 2*(3 - g2_x))) + graph_background_color;
     end
 
     // output
